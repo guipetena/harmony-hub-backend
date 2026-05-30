@@ -34,7 +34,9 @@
       "Bash(git commit -m ' *)",
       "Bash(git -C /Users/gui.petena/Desktop/backend add -A)",
       "Bash(git -C /Users/gui.petena/Desktop/backend commit -m ' *)",
-      "Bash(git init *)"
+      "Bash(git init *)",
+      "Bash(git branch *)",
+      "Bash(git commit -m 'chore: update Claude Code allowed permissions *)"
     ]
   }
 }
