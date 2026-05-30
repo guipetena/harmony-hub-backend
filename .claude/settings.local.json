@@ -1,0 +1,40 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd /tmp/harmony-hub && find src -type d | sort)",
+      "Bash(npm install *)",
+      "Bash(./node_modules/.bin/tsc --noEmit)",
+      "Read(//Users/gui.petena/Desktop/**)",
+      "Read(//Users/gui.petena/**)",
+      "Bash(pg_isready)",
+      "Bash(docker info *)",
+      "Bash(npm run *)",
+      "Bash(echo \"Backend PID: $!\")",
+      "Bash(curl -s http://localhost:3333/health)",
+      "Bash(curl -s -X POST http://localhost:3333/auth/login -H 'Content-Type: application/json' -d '{\"email\":\"artista@demo.com\",\"password\":\"123456\"}')",
+      "Bash(python3 -m json.tool)",
+      "Bash(echo \"Frontend PID: $!\")",
+      "Bash(cat /tmp/backend.log | tail -30)",
+      "mcp__Claude_in_Chrome__list_connected_browsers",
+      "mcp__Claude_Preview__preview_start",
+      "Bash(curl -s http://localhost:8081/)",
+      "Bash(curl -s http://localhost:8080/)",
+      "Bash(cat /Users/gui.petena/Desktop/harmony-hub/src/routes/musicos.\\\\$slug.tsx)",
+      "Bash(npx prisma *)",
+      "Bash(lsof -ti:3333)",
+      "Bash(xargs kill -9)",
+      "Bash(curl -s \"http://localhost:3333/artists?limit=3\")",
+      "Bash(curl -s \"http://localhost:3333/artists/luana-prado\")",
+      "Bash(curl -s \"http://localhost:3333/artists?type=Dupla\")",
+      "Bash(curl -s \"http://localhost:3333/artists?priceMax=1000\")",
+      "Bash(gh pr create --title 'feat: integra frontend ao backend real' --body ' *)",
+      "Bash(brew install *)",
+      "Bash(lsof -ti:3333 | xargs kill -9 2>/dev/null; sleep 1 *)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(git -C /Users/gui.petena/Desktop/backend add -A)",
+      "Bash(git -C /Users/gui.petena/Desktop/backend commit -m ' *)",
+      "Bash(git init *)"
+    ]
+  }
+}
