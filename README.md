@@ -1,61 +1,92 @@
 # Harmony Hub — Backend
 
-API REST do marketplace de músicos e estabelecimentos.
+API REST do marketplace que conecta músicos e estabelecimentos para contratação de música ao vivo.
+
+**Frontend:** [guipetena/harmony-hub](https://github.com/guipetena/harmony-hub)
+
+---
 
 ## Stack
 
-- **Fastify** + **TypeScript**
+- **Node.js 20** + **TypeScript** (strict)
+- **Fastify 4** — framework HTTP
 - **Prisma ORM** + **PostgreSQL**
-- **Zod** para validação
-- **JWT** para autenticação
-- **bcryptjs** para senhas
+- **Zod** — validação de inputs
+- **JWT** (`@fastify/jwt`) — autenticação
+- **bcryptjs** — hash de senhas
+- **Docker** — banco local em dev
 
 ---
 
-## Pré-requisitos
+## Rodando localmente
+
+### Pré-requisitos
 
 - Node.js 20+
-- PostgreSQL rodando localmente (ou via Docker)
+- Docker (para o PostgreSQL)
 
----
-
-## Setup local
+### Passo a passo
 
 ```bash
-# 1. Instalar dependências
+# 1. Clone e instale dependências
+git clone <url-do-repo>
 cd backend
 npm install
 
-# 2. Copiar e preencher variáveis de ambiente
+# 2. Suba o banco de dados
+docker compose up -d
+
+# 3. Copie as variáveis de ambiente
 cp .env.example .env
-# Edite .env com sua DATABASE_URL e JWT_SECRET
+# O .env já vem preenchido para dev local — não precisa editar
 
-# 3. Criar banco e rodar migrations
-npm run db:migrate
+# 4. Aplique o schema no banco
+npx prisma db push
 
-# 4. Gerar client do Prisma
-npm run db:generate
-
-# 5. Seed inicial (dados de exemplo)
+# 5. Popule com dados de exemplo
 npm run db:seed
 
-# 6. Rodar em desenvolvimento
+# 6. Inicie o servidor
 npm run dev
 ```
 
-Servidor disponível em `http://localhost:3333`
+Servidor disponível em **`http://localhost:3333`**
+
+### Credenciais de demo
+
+| Usuário | Email | Senha | Role |
+|---|---|---|---|
+| Artista | `artista@demo.com` | `123456` | ARTIST |
+| Estabelecimento | `bar@demo.com` | `123456` | ESTABLISHMENT |
+
+> O seed também cria 6 artistas adicionais (luana-prado, duo-violeiro, banda-noturna, marcus-blue, grupo-batuque, isa-campos).
+
+---
+
+## Scripts úteis
+
+```bash
+npm run dev          # Servidor com hot reload
+npm run build        # Build TypeScript
+npm run db:seed      # Repovoar banco com dados de exemplo
+npm run db:studio    # Prisma Studio (interface visual do banco)
+npm run db:migrate   # Criar migration nova (dev)
+```
 
 ---
 
 ## Variáveis de ambiente
 
-| Variável | Descrição |
-|---|---|
-| `DATABASE_URL` | URL de conexão PostgreSQL |
-| `JWT_SECRET` | Segredo para assinar tokens JWT |
-| `JWT_EXPIRES_IN` | Expiração do token (ex: `7d`) |
-| `PORT` | Porta do servidor (padrão: `3333`) |
-| `NODE_ENV` | `development` ou `production` |
+Copie `.env.example` para `.env`. Para dev local, os valores padrão já funcionam.
+
+| Variável | Descrição | Exemplo |
+|---|---|---|
+| `DATABASE_URL` | URL do PostgreSQL | `postgresql://harmony:harmony@localhost:5432/harmonyhub` |
+| `JWT_SECRET` | Segredo JWT — use algo longo em produção | `minha-chave-secreta` |
+| `JWT_EXPIRES_IN` | Expiração do token | `7d` |
+| `PORT` | Porta do servidor | `3333` |
+| `NODE_ENV` | Ambiente | `development` |
+| `CORS_ORIGIN` | Origens permitidas pelo CORS (separadas por vírgula) | `http://localhost:8080` |
 
 ---
 
@@ -71,13 +102,21 @@ Servidor disponível em `http://localhost:3333`
 ### Artists
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
-| GET | `/artists` | Público | Busca artistas (filtros: city, state, musicalStyle, priceRange) |
-| GET | `/artists/:id` | Público | Perfil completo do artista |
+| GET | `/artists` | Público | Busca artistas (filtros: `city`, `state`, `musicalStyle`, `type`, `priceMin`, `priceMax`, `available`) |
+| GET | `/artists/:idOrSlug` | Público | Perfil completo (aceita UUID ou slug) |
 | GET | `/artists/me/profile` | ARTIST | Meu perfil |
 | POST | `/artists/me/profile` | ARTIST | Criar perfil |
 | PUT | `/artists/me/profile` | ARTIST | Editar perfil |
 | POST | `/artists/me/medias` | ARTIST | Adicionar mídia |
 | DELETE | `/artists/me/medias/:mediaId` | ARTIST | Remover mídia |
+
+### Establishments
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/establishments/:id` | Público | Perfil público do estabelecimento |
+| GET | `/establishments/me` | ESTABLISHMENT | Meu perfil |
+| POST | `/establishments/me` | ESTABLISHMENT | Criar perfil |
+| PUT | `/establishments/me` | ESTABLISHMENT | Editar perfil |
 
 ### Availability
 | Método | Rota | Acesso | Descrição |
@@ -87,62 +126,62 @@ Servidor disponível em `http://localhost:3333`
 | PUT | `/availability/:id` | ARTIST | Atualizar disponibilidade |
 | DELETE | `/availability/:id` | ARTIST | Remover disponibilidade |
 
-### Establishments
+### Bookings
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
-| GET | `/establishments/me` | ESTABLISHMENT | Meu perfil |
-| POST | `/establishments/me` | ESTABLISHMENT | Criar perfil |
-| PUT | `/establishments/me` | ESTABLISHMENT | Editar perfil |
-
-### Booking Requests
-| Método | Rota | Acesso | Descrição |
-|---|---|---|---|
-| GET | `/bookings` | Autenticado | Listar solicitações (artista: recebidas / estabelecimento: enviadas) |
+| GET | `/bookings` | Autenticado | Listar (artista: recebidas / estabelecimento: enviadas) |
 | POST | `/bookings` | ESTABLISHMENT | Criar solicitação |
+| GET | `/bookings/:id` | Autenticado | Detalhe da solicitação |
 | PATCH | `/bookings/:id/status` | Autenticado | Atualizar status |
 
-> **WhatsApp** só é retornado quando o status é `ACCEPTED`.
-
-Status possíveis:
-- `ACCEPTED` / `REJECTED` — apenas o artista
-- `COMPLETED` / `CANCELLED` — apenas o estabelecimento
+**Regras de status:**
+- `ACCEPTED` / `REJECTED` → só o artista
+- `COMPLETED` / `CANCELLED` → só o estabelecimento
+- WhatsApp só é retornado quando `status === ACCEPTED`
 
 ### Reviews
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
-| GET | `/reviews/artist/:artistId` | Público | Avaliações do artista |
-| POST | `/reviews` | ESTABLISHMENT | Criar avaliação (requer booking COMPLETED) |
+| GET | `/reviews/artist/:artistId` | Público | Avaliações do artista com média |
+| POST | `/reviews` | ESTABLISHMENT | Criar avaliação (exige booking COMPLETED) |
 
 ---
 
-## Deploy (Railway / Render)
+## Deploy (Railway)
 
-1. Crie um serviço PostgreSQL na plataforma
-2. Configure as variáveis de ambiente
-3. Para Railway, basta apontar para este repositório — o Dockerfile é detectado automaticamente
-4. Rode as migrations em produção: `npx prisma migrate deploy`
+1. Crie um projeto no [Railway](https://railway.app) e adicione um serviço PostgreSQL
+2. Adicione um serviço a partir deste repositório — o Dockerfile é detectado automaticamente
+3. Configure as variáveis de ambiente no painel do Railway:
+   - `DATABASE_URL` (gerado pelo Railway)
+   - `JWT_SECRET` (gere com `openssl rand -hex 32`)
+   - `CORS_ORIGIN` (URL do frontend no Cloudflare Pages)
+   - `NODE_ENV=production`
+4. As migrations rodam automaticamente via `prisma migrate deploy` no startup do container
 
 ---
 
-## Estrutura de pastas
+## Estrutura
 
 ```
 backend/
 ├── prisma/
-│   ├── schema.prisma       # Models do banco
-│   └── seed.ts             # Dados iniciais
-└── src/
-    ├── app.ts              # Entry point Fastify
-    ├── prisma/client.ts    # Singleton do Prisma
-    ├── lib/jwt.ts          # Helper JWT
-    ├── shared/errors.ts    # Classes de erro
-    ├── middlewares/
-    │   └── auth.middleware.ts
-    └── modules/
-        ├── auth/
-        ├── artists/
-        ├── establishments/
-        ├── availability/
-        ├── booking-requests/
-        └── reviews/
+│   ├── schema.prisma       # Models e enums
+│   └── seed.ts             # Dados de exemplo
+├── src/
+│   ├── app.ts              # Entry point (Fastify + plugins + rotas)
+│   ├── prisma/client.ts    # Singleton do Prisma
+│   ├── shared/errors.ts    # AppError, NotFoundError, etc.
+│   ├── middlewares/
+│   │   └── auth.middleware.ts
+│   └── modules/
+│       ├── auth/
+│       ├── artists/
+│       ├── establishments/
+│       ├── availability/
+│       ├── booking-requests/
+│       └── reviews/
+├── docker-compose.yml      # PostgreSQL local
+├── Dockerfile              # Build de produção
+├── PRODUCAO.md             # Checklist de produção
+└── .env.example            # Template de variáveis de ambiente
 ```
